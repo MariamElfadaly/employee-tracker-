@@ -1,0 +1,667 @@
+<!doctype html>
+<html dir="ltr" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee File Tracker | متتبع ملفات الموظفين</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+      :root {
+        --primary: #2563eb;
+        --success: #16a34a;
+        --warning: #f59e0b;
+        --danger: #dc2626;
+        --bg: #f8fafc;
+      }
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: var(--bg);
+        margin: 0;
+        padding: 20px;
+        direction: ltr;
+      }
+      body.rtl {
+        direction: rtl;
+      }
+      .container {
+        max-width: 1100px;
+        margin: auto;
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        color: #1e293b;
+      }
+      .lang-toggle button {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        background: #e2e8f0;
+        font-weight: 500;
+      }
+      .lang-toggle button.active {
+        background: var(--primary);
+        color: white;
+      }
+      .controls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 16px 0;
+        align-items: center;
+      }
+      input,
+      select,
+      button {
+        padding: 10px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      button.primary {
+        background: var(--primary);
+        color: white;
+        border: none;
+        cursor: pointer;
+      }
+      button.success {
+        background: var(--success);
+        color: white;
+        border: none;
+        cursor: pointer;
+      }
+      button.warn {
+        background: var(--warning);
+        color: #000;
+        border: none;
+        cursor: pointer;
+      }
+      .progress-section {
+        background: #f1f5f9;
+        padding: 16px;
+        border-radius: 10px;
+        margin: 20px 0;
+      }
+      .progress-bar {
+        height: 24px;
+        background: #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        margin: 8px 0;
+        position: relative;
+      }
+      .progress-fill {
+        height: 100%;
+        background: var(--success);
+        width: 0%;
+        transition: width 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 12px;
+        font-weight: bold;
+      }
+      .employee-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 16px;
+        margin: 12px 0;
+        background: #fff;
+      }
+      .employee-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .checklist {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 8px;
+      }
+      .checklist label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .checklist input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+      }
+      .missing-badge {
+        background: var(--warning);
+        color: #000;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+      .complete-badge {
+        background: var(--success);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+      .report-section {
+        margin-top: 30px;
+        border-top: 2px solid #e2e8f0;
+        padding-top: 20px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0;
+      }
+      th,
+      td {
+        padding: 10px;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      body.rtl th,
+      body.rtl td {
+        text-align: right;
+      }
+      .summary-box {
+        background: #eff6ff;
+        border-left: 4px solid var(--primary);
+        padding: 12px 16px;
+        border-radius: 0 8px 8px 0;
+        margin: 12px 0;
+      }
+      @media (max-width: 768px) {
+        .checklist {
+          grid-template-columns: 1fr;
+        }
+        .controls {
+          flex-direction: column;
+        }
+        input,
+        button {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1 id="title">📁 Employee File Tracker</h1>
+        <div class="lang-toggle">
+          <button id="btnEn" class="active">English</button>
+          <button id="btnAr">العربية</button>
+        </div>
+      </header>
+
+      <div class="controls">
+        <input
+          type="number"
+          id="targetEmp"
+          placeholder="Target # / العدد المستهدف"
+          min="1"
+          style="max-width: 180px"
+          onchange="
+            saveTarget();
+            updateOverallProgress();
+          "
+        />
+        <input
+          type="text"
+          id="empName"
+          placeholder="Employee Name / اسم الموظف"
+        />
+        <input type="text" id="empId" placeholder="Employee ID / رقم الموظف" />
+        <button class="primary" onclick="addEmployee()" id="btnAdd">
+          ➕ Add Employee
+        </button>
+        <button class="success" onclick="generatePDF()" id="btnPdf" disabled>
+          📄 Export PDF Report
+        </button>
+        <button class="warn" onclick="clearAll()" id="btnClear">
+          🗑️ Clear All
+        </button>
+      </div>
+
+      <div class="progress-section">
+        <strong id="overallProgressTitle">📊 Overall Completion</strong>
+        <div class="progress-bar">
+          <div class="progress-fill" id="overallProgress">0%</div>
+        </div>
+        <small id="overallProgressText">0 employees tracked</small>
+      </div>
+
+      <div id="employeeList"></div>
+
+      <div class="report-section" id="reportSection" style="display: none">
+        <h2 id="reportTitle">📋 Missing Items Summary</h2>
+        <div class="summary-box">
+          <strong id="commonMissingTitle"
+            >🔍 Most Common Missing Documents:</strong
+          >
+          <ul id="commonMissingList"></ul>
+        </div>
+        <div style="overflow-x: auto">
+          <table id="summaryTable">
+            <thead>
+              <tr>
+                <th id="thEmp">Employee</th>
+                <th id="thStatus">Status</th>
+                <th id="thMissing">Missing Items</th>
+              </tr>
+            </thead>
+            <tbody id="summaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const texts = {
+        en: {
+          title: "📁 Employee File Tracker",
+          add: "➕ Add Employee",
+          pdf: "📄 Export PDF Report",
+          clear: "🗑️ Clear All",
+          empName: "Employee Name",
+          empId: "Employee ID",
+          overall: "📊 Overall Completion",
+          overallText:
+            "{done} of {target} target employees fully complete ({pct}%)",
+          overallFallback: "{done} of {total} employees tracked ({pct}%)",
+          complete: "✅ Complete",
+          missing: "⚠️ {n} missing",
+          reportTitle: "📋 Missing Items Summary",
+          commonTitle: "🔍 Most Common Missing Documents:",
+          thEmp: "Employee",
+          thStatus: "Status",
+          thMissing: "Missing Items",
+          pdfHeader: "Employee File Report",
+          pdfDate: "Date",
+          pdfTarget: "Target",
+          pdfComplete: "Complete",
+          checklist: [
+            "Case Status Statement",
+            "Appointment Decision",
+            "Employment Contract",
+            "Academic Credentials",
+            "Professional Certifications",
+            "Job Requirement Certificate",
+            "Personal Resume/CV",
+            "National ID Copy",
+            "Criminal Background Check",
+            "Experience Certificates",
+            "Training Records",
+            "Pre-Employment Medical Exam",
+            "Legal Declarations",
+            "Signed Job Description",
+            "Medical File",
+            "Work Policies Acknowledgment",
+            "Orientation Completion Form",
+            "Performance Evaluation Records",
+            "Job Risk Assessment",
+            "Incident/Exposure Reports",
+            "Appreciation Letters",
+            "Rewards/Incentives Documentation",
+          ],
+        },
+        ar: {
+          title: "📁 متتبع ملفات الموظفين",
+          add: "➕ إضافة موظف",
+          pdf: "📄 تصدير تقرير PDF",
+          clear: "🗑️ مسح الكل",
+          empName: "اسم الموظف",
+          empId: "رقم الموظف",
+          overall: "📊 نسبة الإنجاز الكلية",
+          overallText: "{done} من {target} مستهدف مكتمل ({pct}%)",
+          overallFallback: "{done} من {total} موظف مسجل ({pct}%)",
+          complete: "✅ مكتمل",
+          missing: "⚠️ {n} ناقص",
+          reportTitle: "📋 ملخص العناصر الناقصة",
+          commonTitle: "🔍 أكثر الوثائق الناقصة شيوعاً:",
+          thEmp: "الموظف",
+          thStatus: "الحالة",
+          thMissing: "العناصر الناقصة",
+          pdfHeader: "تقرير ملفات الموظفين",
+          pdfDate: "التاريخ",
+          pdfTarget: "المستهدف",
+          pdfComplete: "مكتمل",
+          checklist: [
+            "بيان الحالة",
+            "قرار التعيين",
+            "عقد العمل",
+            "المؤهل العلمي",
+            "الشهادات المهنية والأكاديمية",
+            "شهادة استيفاء متطلبات الوظيفة",
+            "السيرة الذاتية",
+            "صورة الرقم الوطني",
+            "الفحص الجنائي",
+            "شهادات الخبرة",
+            "سجلات التدريب",
+            "الفحص الطبي قبل التعيين",
+            "الإقرارات القانونية",
+            "وصف الوظيفة موقع",
+            "الملف الطبي",
+            "الإقرار بسياسات العمل",
+            "نموذج استكمال التعريف",
+            "سجلات تقييم الأداء الوظيفي",
+            "تقييم مخاطر الوظيفة",
+            "تقرير الحوادث/التعرض للمخاطر المهنية",
+            "خطابات الشكر والتقدير",
+            "وثائق الحوافز والمكافآت",
+          ],
+        },
+      };
+
+      let lang = "en";
+      let employees = JSON.parse(localStorage.getItem("empTracker")) || [];
+      let targetEmployees = parseInt(localStorage.getItem("empTarget")) || 0;
+      const TOTAL_ITEMS = 22;
+
+      function init() {
+        document.getElementById("targetEmp").value = targetEmployees || "";
+        applyLang();
+        renderEmployees();
+        updateOverallProgress();
+        document.getElementById("btnPdf").disabled = employees.length === 0;
+      }
+
+      function applyLang() {
+        document.body.className = lang === "ar" ? "rtl" : "";
+        document.getElementById("title").textContent = texts[lang].title;
+        document.getElementById("btnAdd").textContent = texts[lang].add;
+        document.getElementById("btnPdf").textContent = texts[lang].pdf;
+        document.getElementById("btnClear").textContent = texts[lang].clear;
+        document.getElementById("empName").placeholder = texts[lang].empName;
+        document.getElementById("empId").placeholder = texts[lang].empId;
+        document.getElementById("targetEmp").placeholder =
+          lang === "ar" ? "العدد المستهدف" : "Target #";
+        document.getElementById("overallProgressTitle").textContent =
+          texts[lang].overall;
+        document.getElementById("reportTitle").textContent =
+          texts[lang].reportTitle;
+        document.getElementById("commonMissingTitle").textContent =
+          texts[lang].commonTitle;
+        document.getElementById("thEmp").textContent = texts[lang].thEmp;
+        document.getElementById("thStatus").textContent = texts[lang].thStatus;
+        document.getElementById("thMissing").textContent =
+          texts[lang].thMissing;
+        renderEmployees();
+      }
+
+      function saveTarget() {
+        targetEmployees =
+          parseInt(document.getElementById("targetEmp").value) || 0;
+        localStorage.setItem("empTarget", targetEmployees);
+      }
+
+      function addEmployee() {
+        const name = document.getElementById("empName").value.trim();
+        const id = document.getElementById("empId").value.trim();
+        if (!name) {
+          alert(lang === "ar" ? "أدخل اسم الموظف" : "Enter employee name");
+          return;
+        }
+        employees.push({
+          id: id || Date.now().toString(),
+          name,
+          items: Array(TOTAL_ITEMS).fill(false),
+          added: new Date().toISOString(),
+        });
+        save();
+        renderEmployees();
+        updateOverallProgress();
+        document.getElementById("empName").value = "";
+        document.getElementById("empId").value = "";
+        document.getElementById("btnPdf").disabled = false;
+      }
+
+      function toggleItem(empId, idx) {
+        const emp = employees.find((e) => e.id === empId);
+        if (emp) {
+          emp.items[idx] = !emp.items[idx];
+          save();
+          renderEmployees();
+          updateOverallProgress();
+        }
+      }
+
+      function removeEmployee(empId) {
+        if (
+          confirm(lang === "ar" ? "حذف هذا الموظف؟" : "Remove this employee?")
+        ) {
+          employees = employees.filter((e) => e.id !== empId);
+          save();
+          renderEmployees();
+          updateOverallProgress();
+          if (employees.length === 0)
+            document.getElementById("btnPdf").disabled = true;
+        }
+      }
+
+      function renderEmployees() {
+        const container = document.getElementById("employeeList");
+        container.innerHTML = "";
+        employees.forEach((emp) => {
+          const completed = emp.items.filter(Boolean).length;
+          const percent = Math.round((completed / TOTAL_ITEMS) * 100);
+          const statusBadge =
+            completed === TOTAL_ITEMS
+              ? `<span class="complete-badge">${texts[lang].complete}</span>`
+              : `<span class="missing-badge">${texts[lang].missing.replace("{n}", TOTAL_ITEMS - completed)}</span>`;
+          const card = document.createElement("div");
+          card.className = "employee-card";
+          card.innerHTML = `
+      <div class="employee-header">
+        <strong>${emp.name} ${emp.id ? `(#${emp.id})` : ""}</strong>
+        <div style="display:flex;gap:8px;align-items:center;">
+          ${statusBadge}
+          <button onclick="removeEmployee('${emp.id}')" style="background:#ef4444;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;">✕</button>
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${percent}%">${percent}%</div></div>
+      <div class="checklist">
+        ${texts[lang].checklist.map((label, i) => `<label><input type="checkbox" ${emp.items[i] ? "checked" : ""} onchange="toggleItem('${emp.id}', ${i})"/> ${i + 1}. ${label}</label>`).join("")}
+      </div>`;
+          container.appendChild(card);
+        });
+        showReport();
+      }
+
+      function updateOverallProgress() {
+        const completeCount = employees.filter((e) =>
+          e.items.every(Boolean),
+        ).length;
+        const denominator =
+          targetEmployees > 0 ? targetEmployees : employees.length;
+        const percent =
+          denominator > 0
+            ? Math.min(100, Math.round((completeCount / denominator) * 100))
+            : 0;
+        document.getElementById("overallProgress").style.width = `${percent}%`;
+        document.getElementById("overallProgress").textContent = `${percent}%`;
+        const msg =
+          targetEmployees > 0
+            ? texts[lang].overallText
+                .replace("{done}", completeCount)
+                .replace("{target}", targetEmployees)
+                .replace("{pct}", percent)
+            : texts[lang].overallFallback
+                .replace("{done}", completeCount)
+                .replace("{total}", employees.length)
+                .replace("{pct}", percent);
+        document.getElementById("overallProgressText").textContent = msg;
+      }
+
+      function showReport() {
+        if (employees.length === 0) {
+          document.getElementById("reportSection").style.display = "none";
+          return;
+        }
+        document.getElementById("reportSection").style.display = "block";
+        const missingCounts = Array(TOTAL_ITEMS).fill(0);
+        employees.forEach((emp) =>
+          emp.items.forEach((checked, i) => {
+            if (!checked) missingCounts[i]++;
+          }),
+        );
+        const commonList = document.getElementById("commonMissingList");
+        commonList.innerHTML = "";
+        missingCounts
+          .map((count, i) => ({ name: texts[lang].checklist[i], count }))
+          .filter((x) => x.count > 0)
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 5)
+          .forEach((item) => {
+            const li = document.createElement("li");
+            li.textContent = `${item.name} (${item.count})`;
+            commonList.appendChild(li);
+          });
+        const tbody = document.getElementById("summaryBody");
+        tbody.innerHTML = "";
+        employees.forEach((emp) => {
+          const missing = emp.items
+            .map((checked, i) =>
+              !checked ? `${i + 1}. ${texts[lang].checklist[i]}` : null,
+            )
+            .filter(Boolean);
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${emp.name}<br><small style="color:#64748b">${emp.id || ""}</small></td><td>${missing.length === 0 ? "✅" : "⚠️"}</td><td><small>${missing.slice(0, 3).join("<br/>")}${missing.length > 3 ? `<br/><em>+${missing.length - 3} more</em>` : ""}</small></td>`;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({
+          orientation: "portrait",
+          unit: "mm",
+          format: "a4",
+        });
+        const isRTL = lang === "ar";
+        const t = texts[lang];
+        const completeCount = employees.filter((e) =>
+          e.items.every(Boolean),
+        ).length;
+
+        doc.setFontSize(16);
+        doc.text(
+          isRTL ? t.title.replace("📁 ", "") : t.title.replace("📁 ", ""),
+          14,
+          15,
+        );
+        doc.setFontSize(10);
+        doc.text(`${t.pdfDate}: ${new Date().toLocaleDateString()}`, 14, 22);
+        doc.text(
+          `${t.pdfTarget}: ${targetEmployees || employees.length} | ${t.pdfComplete}: ${completeCount} (${Math.round((completeCount / (targetEmployees || employees.length)) * 100)}%)`,
+          14,
+          28,
+        );
+
+        const missingCounts = Array(TOTAL_ITEMS).fill(0);
+        employees.forEach((emp) =>
+          emp.items.forEach((checked, i) => {
+            if (!checked) missingCounts[i]++;
+          }),
+        );
+        const topMissing = missingCounts
+          .map((count, i) => ({ name: t.checklist[i], count }))
+          .filter((x) => x.count > 0)
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 5);
+        doc.text(isRTL ? t.commonTitle : t.commonTitle, 14, 38);
+        topMissing.forEach((item, i) => {
+          doc.text(
+            `${i + 1}. ${item.name} (${item.count})`,
+            isRTL ? 195 : 14,
+            43 + i * 5,
+            { align: isRTL ? "right" : "left", maxWidth: 170 },
+          );
+        });
+
+        const tableData = employees.map((emp) => {
+          const missing = emp.items
+            .map((checked, i) =>
+              !checked ? `${i + 1}. ${t.checklist[i]}` : null,
+            )
+            .filter(Boolean);
+          return [
+            emp.name + (emp.id ? ` (#${emp.id})` : ""),
+            missing.length === 0 ? "✅" : `⚠️ ${missing.length}`,
+            missing.slice(0, 2).join("; ") +
+              (missing.length > 2 ? "; ..." : ""),
+          ];
+        });
+        doc.autoTable({
+          startY: 55 + topMissing.length * 5,
+          head: [
+            [
+              isRTL ? t.thEmp : t.thEmp,
+              isRTL ? t.thStatus : t.thStatus,
+              isRTL ? t.thMissing : t.thMissing,
+            ],
+          ],
+          body: tableData,
+          theme: "grid",
+          styles: { fontSize: 8, cellPadding: 3 },
+          headStyles: { fillColor: [37, 99, 235] },
+          direction: isRTL ? "rtl" : "ltr",
+        });
+        doc.save(
+          `employee-files-report-${new Date().toISOString().slice(0, 10)}.pdf`,
+        );
+      }
+
+      function clearAll() {
+        if (confirm(lang === "ar" ? "مسح جميع البيانات؟" : "Clear all data?")) {
+          employees = [];
+          targetEmployees = 0;
+          localStorage.clear();
+          document.getElementById("targetEmp").value = "";
+          renderEmployees();
+          updateOverallProgress();
+          document.getElementById("btnPdf").disabled = true;
+        }
+      }
+      function save() {
+        localStorage.setItem("empTracker", JSON.stringify(employees));
+      }
+      document.getElementById("btnEn").onclick = () => {
+        lang = "en";
+        applyLang();
+        document.getElementById("btnEn").classList.add("active");
+        document.getElementById("btnAr").classList.remove("active");
+      };
+      document.getElementById("btnAr").onclick = () => {
+        lang = "ar";
+        applyLang();
+        document.getElementById("btnAr").classList.add("active");
+        document.getElementById("btnEn").classList.remove("active");
+      };
+      init();
+    </script>
+  </body>
+</html>
